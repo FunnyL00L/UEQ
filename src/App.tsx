@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { User, MapPin, Play, FileText, Send, CheckCircle, ArrowRight, ShieldCheck, Moon, Sun, MessageCircle } from 'lucide-react';
 
+import ErrorBoundary from './ErrorBoundary';
+
 // ============================================================================
 // KONFIGURASI GOOGLE SHEETS & WHATSAPP
 // ============================================================================
@@ -60,6 +62,9 @@ export default function App() {
   // State untuk navigasi halaman: 'identity', 'choice', 'video', 'survey', 'success'
   const [step, setStep] = useState('identity');
   
+  // State untuk initial loading
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+
   // State untuk Dark Mode
   const [isDarkMode, setIsDarkMode] = useState(false);
 
@@ -99,48 +104,76 @@ export default function App() {
 
   // Cek local storage saat pertama kali dimuat
   useEffect(() => {
-    const savedIdentity = localStorage.getItem('survey_identity');
-    if (savedIdentity) {
-      setIdentity(JSON.parse(savedIdentity));
+    try {
+      const savedIdentity = localStorage.getItem('survey_identity');
+      if (savedIdentity) {
+        setIdentity(JSON.parse(savedIdentity));
+      }
+      
+      // Cek preferensi dark mode
+      const savedTheme = localStorage.getItem('survey_theme');
+      if (savedTheme === 'dark') {
+        setIsDarkMode(true);
+      } else if (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        setIsDarkMode(true);
+      }
+    } catch (error) {
+      console.error('Error loading initial data:', error);
     }
-    
-    // Cek preferensi dark mode
-    const savedTheme = localStorage.getItem('survey_theme');
-    if (savedTheme === 'dark') {
-      setIsDarkMode(true);
-    } else if (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      setIsDarkMode(true);
-    }
+
+    // Matikan loading awal setelah 2 detik
+    const timer = setTimeout(() => {
+      setIsInitialLoading(false);
+    }, 2000);
+
+    return () => clearTimeout(timer);
   }, []);
 
   // Toggle Dark Mode
   const toggleDarkMode = () => {
-    setIsDarkMode(!isDarkMode);
-    localStorage.setItem('survey_theme', !isDarkMode ? 'dark' : 'light');
+    try {
+      setIsDarkMode(!isDarkMode);
+      localStorage.setItem('survey_theme', !isDarkMode ? 'dark' : 'light');
+    } catch (error) {
+      console.error('Error toggling dark mode:', error);
+    }
   };
 
   // Handle perubahan input identitas
   const handleIdentityChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setIdentity(prev => ({ ...prev, [name]: value }));
+    try {
+      const { name, value } = e.target;
+      setIdentity(prev => ({ ...prev, [name]: value }));
+    } catch (error) {
+      console.error('Error handling identity change:', error);
+    }
   };
 
   // Simpan identitas ke local storage dan lanjut ke pilihan
   const submitIdentity = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!identity.nama || !identity.asal) {
-      alert('Mohon isi Nama dan Asal terlebih dahulu.');
-      return;
+    try {
+      if (!identity.nama || !identity.asal) {
+        showAlert('error', 'Mohon isi Nama dan Asal terlebih dahulu.');
+        return;
+      }
+      localStorage.setItem('survey_identity', JSON.stringify(identity));
+      setStep('choice');
+    } catch (error) {
+      console.error('Error submitting identity:', error);
+      showAlert('error', 'Terjadi kesalahan saat menyimpan data identitas.');
     }
-    localStorage.setItem('survey_identity', JSON.stringify(identity));
-    setStep('choice');
   };
 
   // Handle perubahan slider survei
   const handleSliderChange = (id: string, value: number) => {
-    setSurveyData(prev => 
-      prev.map(item => item.id === id ? { ...item, value } : item)
-    );
+    try {
+      setSurveyData(prev => 
+        prev.map(item => item.id === id ? { ...item, value } : item)
+      );
+    } catch (error) {
+      console.error('Error handling slider change:', error);
+    }
   };
 
   // Submit seluruh data ke Google Sheets
@@ -231,18 +264,35 @@ export default function App() {
 
   // Kirim feedback via WhatsApp
   const sendToWhatsApp = () => {
-    if (!feedback.trim()) {
-      alert('Silakan tulis masukan atau saran Anda terlebih dahulu.');
-      return;
+    try {
+      if (!feedback.trim()) {
+        showAlert('error', 'Silakan tulis masukan atau saran Anda terlebih dahulu.');
+        return;
+      }
+      const text = `Halo, saya ${identity.nama}.\n\nBerikut adalah saran/masukan saya untuk aplikasi VR Neuroanatomy:\n\n"${feedback}"`;
+      const encodedText = encodeURIComponent(text);
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`, '_blank');
+    } catch (error) {
+      console.error('Error sending to WhatsApp:', error);
+      showAlert('error', 'Gagal membuka WhatsApp. Silakan coba lagi.');
     }
-    const text = `Halo, saya ${identity.nama}.\n\nBerikut adalah saran/masukan saya untuk aplikasi VR Neuroanatomy:\n\n"${feedback}"`;
-    const encodedText = encodeURIComponent(text);
-    window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodedText}`, '_blank');
   };
 
   // ============================================================================
   // RENDER HALAMAN
   // ============================================================================
+
+  if (isInitialLoading) {
+    return (
+      <div className={isDarkMode ? 'dark' : ''}>
+        <div className="min-h-screen bg-blue-50 dark:bg-gray-900 flex flex-col items-center justify-center transition-colors duration-300">
+          <div className="w-16 h-16 border-4 border-blue-200 dark:border-gray-700 border-t-blue-600 dark:border-t-blue-500 rounded-full animate-spin mb-6"></div>
+          <h2 className="text-xl md:text-2xl font-bold text-blue-900 dark:text-white mb-2 animate-pulse">Memuat Aplikasi...</h2>
+          <p className="text-sm text-blue-600 dark:text-gray-400">Menyiapkan Pengujian Neuroanatomy VR</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={isDarkMode ? 'dark' : ''}>
@@ -298,6 +348,13 @@ export default function App() {
         </header>
 
         <main className="max-w-4xl mx-auto px-4 py-6 md:py-8">
+          <ErrorBoundary fallback={
+            <div className="text-center p-8 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-red-200 dark:border-red-800">
+              <h2 className="text-xl font-bold text-red-600 dark:text-red-400 mb-2">Terjadi Kesalahan</h2>
+              <p className="text-gray-600 dark:text-gray-400 mb-4">Maaf, ada masalah saat memuat bagian ini.</p>
+              <button onClick={() => window.location.reload()} className="px-4 py-2 bg-blue-600 text-white rounded-lg">Muat Ulang Halaman</button>
+            </div>
+          }>
           
           {/* STEP 1: IDENTITAS */}
           {step === 'identity' && (
@@ -425,7 +482,7 @@ export default function App() {
                 {/* Ganti src dengan link embed video YouTube yang sebenarnya */}
                 <iframe 
                   className="absolute top-0 left-0 w-full h-full"
-                  src="https://www.youtube.com/embed/dQw4w9WgXcQ?rel=0" 
+                  src="https://youtu.be/PkXtDEanIME?si=7C7PjABPpU3NAupf" 
                   title="Video Materi" 
                   frameBorder="0" 
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
@@ -605,15 +662,19 @@ export default function App() {
               <div className="border-t border-blue-100 dark:border-gray-700 pt-6">
                 <button
                   onClick={() => {
-                    setIdentity({
-                      nama: '',
-                      asal: '',
-                      tanggal: new Date().toLocaleDateString('id-ID'),
-                      fakultas: 'Fakultas Kedokteran'
-                    });
-                    setSurveyData(ueqItems.map(item => ({ id: item.id, value: 4 })));
-                    setFeedback('');
-                    setStep('identity');
+                    try {
+                      setIdentity({
+                        nama: '',
+                        asal: '',
+                        tanggal: new Date().toLocaleDateString('id-ID'),
+                        fakultas: 'Fakultas Kedokteran'
+                      });
+                      setSurveyData(ueqItems.map(item => ({ id: item.id, value: 4 })));
+                      setFeedback('');
+                      setStep('identity');
+                    } catch (error) {
+                      console.error('Error resetting survey:', error);
+                    }
                   }}
                   className="bg-blue-50 dark:bg-gray-700 text-blue-700 dark:text-gray-300 hover:bg-blue-100 dark:hover:bg-gray-600 font-semibold py-2.5 px-6 rounded-xl transition-colors text-sm md:text-base"
                 >
@@ -622,7 +683,7 @@ export default function App() {
               </div>
             </div>
           )}
-
+          </ErrorBoundary>
         </main>
       </div>
     </div>

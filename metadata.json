@@ -1,5 +1,5 @@
 {
-  "name": "Survei UEQ Fakultas Kedokteran",
-  "description": "Aplikasi survei User Experience Questionnaire (UEQ) dengan integrasi Google Sheets, fitur video, dan penyimpanan lokal sementara.",
+  "name": "Pengujian Neuroanatomy VR",
+  "description": "Aplikasi kuesioner untuk pengujian Neuroanatomy VR",
   "requestFramePermissions": []
 }
