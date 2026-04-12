@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, MapPin, Play, FileText, Send, CheckCircle, ArrowRight, ShieldCheck, Moon, Sun, MessageCircle } from 'lucide-react';
+import { User, MapPin, Play, FileText, Send, CheckCircle, ArrowRight, ShieldCheck, Moon, Sun, MessageCircle, Building } from 'lucide-react';
 
 import ErrorBoundary from './ErrorBoundary';
 
@@ -73,7 +73,7 @@ export default function App() {
     nama: '',
     asal: '',
     tanggal: new Date().toLocaleDateString('id-ID'),
-    fakultas: 'Fakultas Kedokteran' // Disembunyikan dari UI, tapi tetap ada di data
+    fakultas: ''
   });
 
   // State untuk jawaban survei (default nilai tengah = 4)
@@ -153,8 +153,8 @@ export default function App() {
   const submitIdentity = (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      if (!identity.nama || !identity.asal) {
-        showAlert('error', 'Mohon isi Nama dan Asal terlebih dahulu.');
+      if (!identity.nama || !identity.asal || !identity.fakultas) {
+        showAlert('error', 'Mohon isi Nama, Asal, dan Fakultas terlebih dahulu.');
         return;
       }
       localStorage.setItem('survey_identity', JSON.stringify(identity));
@@ -401,6 +401,24 @@ export default function App() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="block text-sm font-semibold text-blue-800 dark:text-gray-200 mb-1.5">Fakultas / Instansi</label>
+                  <div className="relative">
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-blue-400 dark:text-gray-500">
+                      <Building size={18} />
+                    </div>
+                    <input
+                      type="text"
+                      name="fakultas"
+                      value={identity.fakultas}
+                      onChange={handleIdentityChange}
+                      placeholder="Contoh: Fakultas Kedokteran"
+                      className="w-full pl-10 pr-4 py-3 bg-blue-50/50 dark:bg-gray-900 border border-blue-200 dark:border-gray-600 rounded-xl focus:ring-2 focus:ring-blue-500 dark:focus:ring-blue-400 focus:border-blue-500 dark:text-white transition-all outline-none"
+                      required
+                    />
+                  </div>
+                </div>
+
                 {/* Tanggal diposisikan di tengah */}
                 <div className="pt-4 flex flex-col items-center text-center">
                   <label className="block text-xs font-semibold text-blue-400 dark:text-gray-500 mb-2 uppercase tracking-wider">Tanggal Pengisian</label>
@@ -482,7 +500,7 @@ export default function App() {
                 {/* Ganti src dengan link embed video YouTube yang sebenarnya */}
                 <iframe 
                   className="absolute top-0 left-0 w-full h-full"
-                  src="https://youtu.be/PkXtDEanIME?si=7C7PjABPpU3NAupf" 
+                  src="https://www.youtube.com/embed/PkXtDEanIME" 
                   title="Video Materi" 
                   frameBorder="0" 
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
@@ -667,7 +685,7 @@ export default function App() {
                         nama: '',
                         asal: '',
                         tanggal: new Date().toLocaleDateString('id-ID'),
-                        fakultas: 'Fakultas Kedokteran'
+                        fakultas: ''
                       });
                       setSurveyData(ueqItems.map(item => ({ id: item.id, value: 4 })));
                       setFeedback('');
